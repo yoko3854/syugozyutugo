@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主語・述語マスタークイズ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            background-color: #e0f2fe;
+            overflow-x: hidden;
+        }
+
+        .animate-pop {
+            animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .feedback-layer {
+            transition: all 0.3s ease;
+        }
+
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="app" class="w-full max-w-3xl">
+        <!-- コンテンツはJavaScriptで動的に生成されます -->
+    </div>
+
+    <script>
+        // === 問題データ ===
+        const questionsData = {
+            aruaru: [
+                { text: "先生が黒板の字を消します。", subject: "先生が", predicate: "消します", options: ["先生が", "黒板の", "字を", "消します"] },
+                { text: "ぼくたちは休み時間にドッジボールで遊びます。", subject: "ぼくたちは", predicate: "遊びます", options: ["ぼくたちは", "休み時間に", "ドッジボールで", "遊びます"] },
+                { text: "宿題のプリントがカバンの中で破れた。", subject: "プリントが", predicate: "破れた", options: ["宿題の", "プリントが", "カバンの中で", "破れた"] },
+                { text: "授業中にぼくの消しゴムが落ちる。", subject: "消しゴムが", predicate: "落ちる", options: ["授業中に", "ぼくの", "消しゴムが", "落ちる"] },
+                { text: "体育の着替えはいつも急ぎます。", subject: "着替えは", predicate: "急ぎます", options: ["体育の", "着替えは", "いつも", "急ぎます"] },
+                { text: "ぼくは遠足の前の日にわくわくする。", subject: "ぼくは", predicate: "わくわくする", options: ["ぼくは", "遠足の", "前の日に", "わくわくする"] },
+                { text: "となりの席の友達が筆箱を落とした。", subject: "友達が", predicate: "落とした", options: ["となりの席の", "友達が", "筆箱を", "落とした"] }
+            ],
+            trivia: [
+                { text: "キリンの睡眠時間はとても短いです。", subject: "睡眠時間は", predicate: "短いです", options: ["キリンの", "睡眠時間は", "とても", "短いです"] },
+                { text: "甘いバナナは野菜の仲間に入ります。", subject: "バナナは", predicate: "入ります", options: ["甘い", "バナナは", "野菜の仲間に", "入ります"] },
+                { text: "フラミンゴの体はピンク色をしています。", subject: "体は", predicate: "しています", options: ["フラミンゴの", "体は", "ピンク色を", "しています"] },
+                { text: "日本で一番高い山は富士山です。", subject: "山は", predicate: "富士山です", options: ["日本で一番", "高い", "山は", "富士山です"] },
+                { text: "太陽のまぶしい光が地球に届く。", subject: "光が", predicate: "届く", options: ["太陽の", "まぶしい", "光が", "届く"] },
+                { text: "青い海の水はしょっぱい味がする。", subject: "水は", predicate: "する", options: ["青い海の", "水は", "しょっぱい味が", "する"] },
+                { text: "のろのろ歩くカメはとても長生きします。", subject: "カメは", predicate: "長生きします", options: ["のろのろ歩く", "カメは", "とても", "長生きします"] }
+            ],
+            pun: [
+                { text: "重たい布団が勢いよくふっとんだ。", subject: "布団が", predicate: "ふっとんだ", options: ["重たい", "布団が", "勢いよく", "ふっとんだ"] },
+                { text: "アルミ缶の上にあるみかんが光る。", subject: "みかんが", predicate: "光る", options: ["アルミ缶の上に", "ある", "みかんが", "光る"] },
+                { text: "優しい校長先生が今日も絶好調です。", subject: "校長先生が", predicate: "絶好調です", options: ["優しい", "校長先生が", "今日も", "絶好調です"] },
+                { text: "白黒の猫が気持ちよく寝転んだ。", subject: "猫が", predicate: "寝転んだ", options: ["白黒の", "猫が", "気持ちよく", "寝転んだ"] },
+                { text: "かわいいイルカが広い海にいるか。", subject: "イルカが", predicate: "いるか", options: ["かわいい", "イルカが", "広い海に", "いるか"] },
+                { text: "パンダの一番好きな食べ物はパンだ。", subject: "食べ物は", predicate: "パンだ", options: ["パンダの", "一番好きな", "食べ物は", "パンだ"] },
+                { text: "丸い時計がぼくをほっとけいと言った。", subject: "時計が", predicate: "言った", options: ["丸い", "時計が", "ぼくを", "言った"] }
+            ],
+            challenge: [
+                { text: "昨日の夜から降り続いた冷たい雨が止んだ。", subject: "雨が", predicate: "止んだ", options: ["昨日の夜から", "降り続いた", "雨が", "止んだ"] },
+                { text: "私は図書館で借りた本を読みました。", subject: "私は", predicate: "読みました", options: ["私は", "図書館で", "借りた本を", "読みました"] },
+                { text: "遠くの山に積もった白い雪が輝く。", subject: "雪が", predicate: "輝く", options: ["遠くの山に", "積もった", "雪が", "輝く"] },
+                { text: "優しいおばあちゃんが美味しいクッキーを焼いてくれました。", subject: "おばあちゃんが", predicate: "焼いてくれました", options: ["優しい", "おばあちゃんが", "クッキーを", "焼いてくれました"] },
+                { text: "町の古い時計台の鐘が12時を知らせます。", subject: "鐘が", predicate: "知らせます", options: ["町の古い", "時計台の", "鐘が", "知らせます"] },
+                { text: "一生懸命に育てたアサガオの花が咲きました。", subject: "花が", predicate: "咲きました", options: ["一生懸命に", "育てた", "花が", "咲きました"] }
+            ]
+        };
+
+        const MODE_INFO = {
+            aruaru: { title: "あるあるネタ", color: "bg-orange-400", hover: "hover:bg-orange-500", icon: "fa-school" },
+            trivia: { title: "雑学ネタ", color: "bg-blue-400", hover: "hover:bg-blue-500", icon: "fa-lightbulb" },
+            pun: { title: "ダジャレ", color: "bg-yellow-400", hover: "hover:bg-yellow-500", icon: "fa-face-laugh-squint" },
+            challenge: { title: "チャレンジ", color: "bg-red-500", hover: "hover:bg-red-600", icon: "fa-khanda" }
+        };
+
+        // 状態管理
+        let state = {
+            view: 'start', // start, playing, result
+            selectedMode: null,
+            score: 0,
+            timeLeft: 60,
+            currentQ: null,
+            isAnswering: false,
+            timerId: null,
+            questionPool: []
+        };
+
+        // 配列シャッフル
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        // 描画関数
+        function render() {
+            const app = document.getElementById('app');
+            app.innerHTML = '';
+
+            if (state.view === 'start') {
+                app.innerHTML = renderStart();
+            } else if (state.view === 'playing') {
+                app.innerHTML = renderPlay();
+                updateTimerBar();
+            } else if (state.view === 'result') {
+                app.innerHTML = renderResult();
+            }
+        }
+
+        function renderStart() {
+            return `
+                <div class="flex flex-col items-center space-y-8 animate-pop">
+                    <div class="text-center space-y-4">
+                        <h1 class="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-green-500 drop-shadow-sm">
+                            主語・述語マスター！
+                        </h1>
+                        <p class="text-xl text-gray-600 font-bold">1分間で何問とけるかな？</p>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-3xl shadow-xl w-full">
+                        <h2 class="text-2xl font-bold text-center mb-6 text-gray-700 border-b-4 border-yellow-300 pb-2 inline-block mx-auto flex justify-center">
+                            あそぶモードをえらんでね！
+                        </h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${Object.entries(MODE_INFO).map(([key, info]) => `
+                                <button onclick="startGame('${key}')" class="${info.color} ${info.hover} text-white rounded-2xl p-6 flex flex-col items-center justify-center gap-3 shadow-md transform hover:-translate-y-1 hover:scale-105 transition-all duration-200">
+                                    <i class="fa-solid ${info.icon} text-5xl"></i>
+                                    <span class="text-2xl font-bold">${info.title}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPlay() {
+            const mode = MODE_INFO[state.selectedMode];
+            const q = state.currentQ;
+            const targetColor = q.target === 'subject' ? 'bg-pink-500' : 'bg-purple-500';
+            const targetLabel = q.target === 'subject' ? '主語' : '述語';
+
+            return `
+                <div class="flex flex-col space-y-6 relative animate-pop">
+                    <!-- フィードバック演出用 -->
+                    <div id="feedback-overlay" class="hidden absolute inset-0 flex items-center justify-center z-50 bg-white/60 rounded-3xl backdrop-blur-sm pointer-events-none"></div>
+
+                    <!-- ヘッダー -->
+                    <div class="bg-white rounded-2xl p-4 shadow-md flex justify-between items-center">
+                        <div class="flex items-center gap-2 font-bold text-gray-600 text-lg">
+                            <i class="fa-solid ${mode.icon} text-gray-400"></i>
+                            <span>${mode.title}</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-2xl font-black text-blue-600">
+                            <i class="fa-solid fa-star text-yellow-400"></i>
+                            <span>${state.score} 点</span>
+                        </div>
+                    </div>
+
+                    <!-- タイマー -->
+                    <div class="bg-white rounded-2xl p-4 shadow-md">
+                        <div class="flex justify-between items-center mb-2 font-bold text-gray-700">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-clock"></i> のこり時間</span>
+                            <span id="timer-text" class="text-2xl ${state.timeLeft <= 10 ? 'text-red-500' : ''}">${state.timeLeft} 秒</span>
+                        </div>
+                        <div class="w-full bg-gray-200 h-6 rounded-full overflow-hidden border-2 border-gray-100">
+                            <div id="timer-bar" class="h-full bg-green-400 transition-all duration-1000 ease-linear" style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 問題エリア -->
+                    <div class="bg-white rounded-3xl p-8 shadow-xl text-center space-y-6">
+                        <h2 class="text-3xl font-extrabold text-gray-800">
+                            この文章の
+                            <span class="mx-2 px-4 py-1 rounded-xl text-white ${targetColor}">
+                                【 ${targetLabel} 】
+                            </span>
+                            はどれかな？
+                        </h2>
+                        
+                        <div class="bg-gray-50 border-4 border-gray-200 rounded-2xl p-6 my-6">
+                            <p class="text-2xl md:text-3xl font-bold text-gray-700 tracking-wide leading-relaxed">
+                                「 ${q.text} 」
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8">
+                            ${q.shuffledOptions.map(opt => `
+                                <button onclick="handleAnswer('${opt}')" class="option-btn bg-white border-4 border-blue-200 rounded-2xl p-5 text-2xl font-bold text-gray-700 shadow-sm hover:border-blue-400 hover:bg-blue-50 transition-all duration-150">
+                                    ${opt}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderResult() {
+            const rank = getRankInfo(state.score);
+            return `
+                <div class="flex flex-col items-center space-y-8 animate-pop mt-10">
+                    <div class="bg-white p-10 rounded-3xl shadow-2xl w-full text-center space-y-8 border-t-8 border-yellow-400 relative overflow-hidden">
+                        <div class="relative z-10">
+                            <h2 class="text-4xl font-black text-gray-800 mb-2">タイムアップ！</h2>
+                            <p class="text-xl font-bold text-gray-500">きみのスコアは...</p>
+                            
+                            <div class="my-8 text-7xl font-black text-blue-600 drop-shadow-lg flex items-center justify-center gap-4">
+                                <i class="fa-solid fa-trophy text-yellow-500"></i>
+                                ${state.score} 問正解！
+                            </div>
+
+                            <div class="bg-gray-50 rounded-2xl p-6 border-2 border-dashed border-gray-300">
+                                <p class="text-lg font-bold text-gray-500 mb-2">かく得ランク</p>
+                                <p class="text-4xl font-black ${rank.color} mb-4">${rank.name}</p>
+                                <p class="text-xl font-bold text-gray-700">${rank.message}</p>
+                            </div>
+                        </div>
+
+                        <div class="relative z-10 pt-4">
+                            <button onclick="resetToStart()" class="bg-green-500 hover:bg-green-600 text-white text-2xl font-bold py-5 px-10 rounded-full shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-3 mx-auto w-full max-w-md">
+                                <i class="fa-solid fa-rotate-right"></i>
+                                もう一回あそぶ！
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // === ゲームロジック ===
+
+        function startGame(mode) {
+            state.selectedMode = mode;
+            state.score = 0;
+            state.timeLeft = 60;
+            state.view = 'playing';
+            state.questionPool = shuffle([...questionsData[mode]]);
+            setNextQuestion();
+            startTimer();
+            render();
+        }
+
+        function setNextQuestion() {
+            if (state.questionPool.length === 0) {
+                state.questionPool = shuffle([...questionsData[state.selectedMode]]);
+            }
+            const baseQ = state.questionPool.shift();
+            const target = Math.random() > 0.5 ? 'subject' : 'predicate';
+            state.currentQ = {
+                ...baseQ,
+                target: target,
+                shuffledOptions: shuffle([...baseQ.options])
+            };
+        }
+
+        function handleAnswer(selected) {
+            if (state.isAnswering) return;
+            state.isAnswering = true;
+
+            const correct = state.currentQ.target === 'subject' ? state.currentQ.subject : state.currentQ.predicate;
+            const isCorrect = selected === correct;
+
+            showFeedback(isCorrect);
+
+            if (isCorrect) {
+                state.score++;
+            }
+
+            setTimeout(() => {
+                if (state.timeLeft > 0) {
+                    setNextQuestion();
+                    state.isAnswering = false;
+                    render();
+                }
+            }, 1000);
+        }
+
+        function showFeedback(isCorrect) {
+            const overlay = document.getElementById('feedback-overlay');
+            overlay.classList.remove('hidden');
+            overlay.innerHTML = isCorrect 
+                ? `<div class="flex flex-col items-center text-red-500 animate-bounce">
+                    <i class="fa-regular fa-circle text-9xl"></i>
+                    <span class="text-4xl font-black mt-4">ピンポン！</span>
+                   </div>`
+                : `<div class="flex flex-col items-center text-blue-600 animate-bounce">
+                    <i class="fa-solid fa-xmark text-9xl"></i>
+                    <span class="text-4xl font-black mt-4">ブッブー！</span>
+                   </div>`;
+            
+            if (!isCorrect) {
+                document.querySelector('.bg-white.rounded-3xl').classList.add('shake');
+            }
+        }
+
+        function startTimer() {
+            if (state.timerId) clearInterval(state.timerId);
+            state.timerId = setInterval(() => {
+                state.timeLeft--;
+                if (state.timeLeft <= 0) {
+                    clearInterval(state.timerId);
+                    state.view = 'result';
+                    render();
+                } else {
+                    const timerText = document.getElementById('timer-text');
+                    const timerBar = document.getElementById('timer-bar');
+                    if (timerText) {
+                        timerText.innerText = `${state.timeLeft} 秒`;
+                        if (state.timeLeft <= 10) {
+                            timerText.classList.add('text-red-500', 'animate-pulse');
+                            timerBar.classList.replace('bg-green-400', 'bg-red-500');
+                        }
+                    }
+                    updateTimerBar();
+                }
+            }, 1000);
+        }
+
+        function updateTimerBar() {
+            const bar = document.getElementById('timer-bar');
+            if (bar) {
+                bar.style.width = `${(state.timeLeft / 60) * 100}%`;
+            }
+        }
+
+        function resetToStart() {
+            state.view = 'start';
+            state.score = 0;
+            state.timeLeft = 60;
+            render();
+        }
+
+        function getRankInfo(score) {
+            if (score >= 15) return { name: "プラチナドラゴン", color: "text-purple-600", message: "天才あらわる！主語・述語のパーフェクトマスター！" };
+            if (score >= 10) return { name: "ゴールドライオン", color: "text-yellow-500", message: "すごい！主語と述語の達人だね！" };
+            if (score >= 5) return { name: "シルバーうさぎ", color: "text-gray-500", message: "いいね！その調子でどんどんがんばろう！" };
+            return { name: "ブロンズひよこ", color: "text-orange-500", message: "まだまだこれから！もう一回チャレンジだ！" };
+        }
+
+        // 初期描画
+        render();
+    </script>
+</body>
+</html>
